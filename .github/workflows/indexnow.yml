@@ -1,0 +1,65 @@
+name: Larpy IndexNow
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'about/index.html'
+      - '_expo/**'
+      - 'dbc31e89c7534f0fa16900a93410016c.txt'
+      - '.github/workflows/indexnow.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: larpy-indexnow
+  cancel-in-progress: true
+
+jobs:
+  notify:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Wait for Cloudflare and notify IndexNow
+        shell: bash
+        run: |
+          node --input-type=module <<'NODE'
+          import { readFileSync } from 'node:fs';
+          import { setTimeout as sleep } from 'node:timers/promises';
+          const host = 'larpy.space';
+          const base = 'https://' + host + '/';
+          const key = 'dbc31e89c7534f0fa16900a93410016c';
+          const keyLocation = base + key + '.txt';
+          const urlList = [base, base + 'about/'];
+          const normalize = s => s.replace(/\r\n/g, '\n').trim();
+          const read = path => normalize(readFileSync(path, 'utf8'));
+          if (read(key + '.txt') !== key) throw Error('Invalid key file');
+          const checks = [[keyLocation, key], [urlList[0], read('index.html')], [urlList[1], read('about/index.html')]];
+          async function matches([url, expected]) {
+            try {
+              const res = await fetch(url, {redirect:'error', signal:AbortSignal.timeout(10000)});
+              return res.status === 200 && normalize(await res.text()) === expected;
+            } catch { return false; }
+          }
+          for (let i=0; i<16; i++) {
+            const ok = await Promise.all(checks.map(matches));
+            if (ok.every(Boolean)) break;
+            const waiting = checks.filter((_, j) => !ok[j]).map(([url]) => url);
+            console.log('Waiting for Cloudflare:', waiting);
+            if (i===15) throw Error('Live files do not match main. Check deployment and rerun.');
+            await sleep(20000);
+          }
+          const result = await fetch('https://api.indexnow.org/indexnow', {
+            method:'POST', headers:{'Content-Type':'application/json; charset=utf-8'},
+            body:JSON.stringify({host, key, keyLocation, urlList}),
+            redirect:'error', signal:AbortSignal.timeout(20000)
+          });
+          console.log('IndexNow HTTP', result.status, urlList);
+          if (![200,202].includes(result.status)) throw Error('IndexNow: ' + await result.text());
+          NODE
