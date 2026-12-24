@@ -1,0 +1,12 @@
+# Larpy
+
+> Larpy is a messaging app for one-to-one and group chats. Its official website is https://larpy.space/.
+
+Friends can share photos, videos and voice messages, react to messages, and post stories and short notes.
+
+Larpy არის მესენჯერი პირადი და ჯგუფური მიმოწერისთვის. ოფიციალური საიტია https://larpy.space/.
+
+## Official links
+
+- [About Larpy](https://larpy.space/about/): Features in English and Georgian.
+- [Open Larpy](https://larpy.space/): The web app. Messaging requires an account.
