@@ -1,0 +1,11 @@
+User-agent: *
+Allow: /
+Disallow: /auth/
+Disallow: /chat/
+Disallow: /person/
+Disallow: /contacts
+Disallow: /friend
+Disallow: /profile
+Disallow: /settings
+
+Sitemap: https://larpy.space/sitemap.xml
